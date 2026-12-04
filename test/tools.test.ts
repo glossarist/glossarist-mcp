@@ -52,11 +52,34 @@ describe("glossarist-mcp", () => {
     const serverInfo = (res?.result as { serverInfo: { name: string } }).serverInfo;
     expect(serverInfo.name).toBe("glossarist-mcp");
   });
-  it("MCP JSON-RPC: tools/list exposes the six tools", async () => {
+  it("MCP JSON-RPC: tools/list exposes every tool with its schema", async () => {
     const handle = createMcpHandler(backend);
     const res = await handle({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
-    const tools = (res?.result as { tools: { name: string }[] }).tools;
-    expect(tools.map((t) => t.name).sort()).toEqual(["get_concept", "get_lineage", "list_editions", "list_registers", "resolve_citation", "search_concepts", "search_concepts_semantic"]);
+    const tools = (res?.result as { tools: { name: string; inputSchema: { required?: string[] } }[] }).tools;
+    expect(tools.map((t) => t.name).sort()).toEqual(["ask_register", "get_concept", "get_lineage", "list_editions", "list_registers", "resolve_citation", "resolve_entity", "search_concepts", "search_concepts_semantic"]);
+    for (const name of ["ask_register", "resolve_entity"]) expect(tools.find((t) => t.name === name)?.inputSchema.required).toEqual(["q"]);
+  });
+  it("resolve_entity and ask_register say so on a backend that cannot serve them (a local data tree)", async () => {
+    const handle = createMcpHandler(backend);
+    for (const name of ["resolve_entity", "ask_register"]) {
+      const res = await handle({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name, arguments: { q: "x" } } });
+      const text = ((res?.result as { content: { text: string }[] }).content[0].text);
+      expect(text).toMatch(new RegExp(`${name} is served by the live register API`));
+    }
+  });
+  it("resolve_entity resolves through a live-API backend and never claims trust", async () => {
+    const calls: string[] = [];
+    const live = {
+      ...backend,
+      async resolveEntity(q: string, opts?: { register?: string }) { calls.push(`resolve:${q}:${opts?.register ?? ""}`); return [{ register: "vim-2012", uuid: "oiml-biml", name: "OIML/BIML", kind: "organization", status: "recognized", attestations: 1, last_verification: { verified: 1 } }]; },
+      async askRegister(q: string) { calls.push(`ask:${q}`); return { query: q, mode: "answer", backend: "rag", model: "m", answer: "A cited answer.", citations: [], note: undefined }; },
+    } as unknown as typeof backend;
+    const handle = createMcpHandler(live);
+    const entity = await handle({ jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "resolve_entity", arguments: { q: "BIML", register: "vim-2012" } } });
+    expect(JSON.parse((entity?.result as { content: { text: string }[] }).content[0].text)[0].name).toBe("OIML/BIML");
+    const ask = await handle({ jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "ask_register", arguments: { q: "What is a measurand?" } } });
+    expect(JSON.parse((ask?.result as { content: { text: string }[] }).content[0].text).answer).toBe("A cited answer.");
+    expect(calls).toEqual(["resolve:BIML:vim-2012", "ask:What is a measurand?"]);
   });
   it("MCP JSON-RPC: tools/call search end-to-end", async () => {
     const handle = createMcpHandler(backend);
