@@ -71,6 +71,28 @@ export function registerGlossaristTools(server: McpServer, backend: Backend): vo
   );
 
   server.tool(
+    "resolve_entity",
+    "Resolve a recognized entity (organization, body, role holder the register's procedure configuration names) with its attestation summary and last verification — resolves, does not trust",
+    { query: z.string().describe("entity name or identifier"), register: z.string().optional().describe("restrict to a register id"), limit: z.number().optional() },
+    async ({ query, register, limit }) => {
+      if (!backend.resolveEntity) return { content: [{ type: "text", text: "resolve_entity is served by the live register API, not by a local data backend" }] };
+      const entities = await backend.resolveEntity(query, { register, limit });
+      return { content: [{ type: "text", text: entities.length ? JSON.stringify(entities, null, 2) : `no recognized entity matches "${query}"${register ? ` in ${register}` : ""}` }] };
+    },
+  );
+
+  server.tool(
+    "ask_register",
+    "Ask the register a natural-language question: an answer grounded in the register's own entries, with citations (or a plain statement that no entry answers it)",
+    { q: z.string().describe("the question, any language"), lang: z.string().optional().describe("answer language code (e.g. eng, fra)"), mode: z.enum(["search", "answer"]).optional().describe("search = citations only (default: answer)") },
+    async ({ q, lang, mode }) => {
+      if (!backend.askRegister) return { content: [{ type: "text", text: "ask_register is served by the live register API, not by a local data backend" }] };
+      const out = await backend.askRegister(q, { lang, mode });
+      return { content: [{ type: "text", text: JSON.stringify(out, null, 2) }] };
+    },
+  );
+
+  server.tool(
     "list_registers",
     "List served registers with counts and languages",
     {},

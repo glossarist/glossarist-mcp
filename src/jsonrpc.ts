@@ -82,6 +82,16 @@ async function callTool(backend: Backend, name: string, args: Record<string, unk
       return JSON.stringify(await backend.resolveCitation(String(args.urn), str("register")), null, 2);
     case "list_registers":
       return JSON.stringify(await backend.listRegisters(), null, 2);
+      case "resolve_entity": {
+        if (!backend.resolveEntity) return "resolve_entity is served by the live register API, not by a local data backend";
+        const entities = await backend.resolveEntity(String(args.q ?? args.query ?? ""), { register: str("register"), limit: num("limit") });
+        return entities.length ? JSON.stringify(entities, null, 2) : "no recognized entity matches";
+      }
+      case "ask_register": {
+        if (!backend.askRegister) return "ask_register is served by the live register API, not by a local data backend";
+        const mode = str("mode");
+        return JSON.stringify(await backend.askRegister(String(args.q), { lang: str("lang"), ...(mode === "search" || mode === "answer" ? { mode } : {}) }), null, 2);
+      }
     default:
       throw new Error(`unknown tool: ${name}`);
   }
@@ -99,6 +109,8 @@ export const MCP_TOOL_SCHEMAS = [
   { name: "list_editions", description: "Edition series across registers", inputSchema: { type: "object", properties: {} } },
   { name: "resolve_citation", description: "Resolve a citation URN to its bibliographic record", inputSchema: { type: "object", properties: { urn: { type: "string" }, register: { type: "string" } }, required: ["urn"] } },
   { name: "list_registers", description: "List served registers with counts and languages", inputSchema: { type: "object", properties: {} } },
+  { name: "resolve_entity", description: "Resolve a recognized entity with its attestation summary and last verification — resolves, does not trust", inputSchema: { type: "object", required: ["q"], properties: { q: { type: "string", description: "entity name or identifier" }, register: { type: "string", description: "restrict to a register id" }, limit: { type: "number" } } } },
+  { name: "ask_register", description: "Ask the register a natural-language question: an answer grounded in the register's own entries, with citations (or a plain statement that no entry answers it)", inputSchema: { type: "object", required: ["q"], properties: { q: { type: "string", description: "the question, any language" }, lang: { type: "string", description: "answer language code" }, mode: { type: "string", enum: ["search", "answer"], description: "search = citations only (default: answer)" } } } },
 ];
 
 export function createMcpHandler(backend: Backend) {
