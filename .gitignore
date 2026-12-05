@@ -1,0 +1,5 @@
+dist/
+node_modules/
+test/fixture-data/
+# generated from package.json by scripts/sync-version.mjs
+src/version.ts

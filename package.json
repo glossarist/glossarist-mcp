@@ -1,6 +1,6 @@
 {
   "name": "glossarist-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "MCP server for glossarist terminology data \u2014 local GCR/datasets (stdio) or remote glossarist-server (Streamable HTTP)",
   "type": "module",
   "bin": {
@@ -16,7 +16,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "pretypecheck": "node scripts/sync-version.mjs",
+    "pretest": "node scripts/sync-version.mjs",
+    "prebuild": "node scripts/sync-version.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1"
