@@ -3,6 +3,7 @@
 // Supports: initialize, notifications/initialized, tools/list, tools/call,
 // ping. POST in / JSON out — the simple, robust Streamable HTTP profile.
 import type { Backend } from "./backend.js";
+import { VERSION } from "./version.js";
 
 type JsonRpcRequest = { jsonrpc: "2.0"; id?: number | string; method: string; params?: Record<string, unknown> };
 
@@ -33,7 +34,7 @@ export function createMcpJsonRpcHandler(backend: Backend, toolSchemas: { name: s
         return result(req.id, {
           protocolVersion: agreed,
           capabilities: { tools: {} },
-          serverInfo: { name: "glossarist-mcp", version: "0.2.0" },
+          serverInfo: { name: "glossarist-mcp", version: VERSION },
         });
       }
       case "notifications/initialized":
