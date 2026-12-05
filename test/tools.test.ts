@@ -1,6 +1,6 @@
 // Tools over a fixture data tree (mini dist/data layout).
 import { describe, expect, it } from "vitest";
-import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { LocalDataBackend, RemoteApiBackend } from "../src/backend.js";
 import { createMcpHandler } from "../src/jsonrpc.js";
@@ -135,5 +135,15 @@ describe("tools/call semantic dispatch", () => {
     const hits = JSON.parse(res.result.content[0].text) as { designation: string; score: number }[];
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0]!.score).toBe(0);
+  });
+});
+
+describe("glossarist-mcp handshake", () => {
+  it("initialize reports the published package version, never a stale constant", async () => {
+    makeFixture();
+    const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    const handle = createMcpHandler(new LocalDataBackend(root));
+    const res = await handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2026-07-28", capabilities: {}, clientInfo: { name: "t", version: "1" } } });
+    expect((res as { result: { serverInfo: { version: string } } }).result.serverInfo.version).toBe(version);
   });
 });
