@@ -9,3 +9,13 @@ MCP server for glossarist terminology data — npm package `glossarist-mcp`.
 - **Protocol**: official `@modelcontextprotocol/sdk` (owner-confirmed); our code is the tool layer only
 
 Answers carry concept IRIs and clause citations — the same validated model humans use.
+
+## Write governance (#23)
+
+Every shipped tool is read-only. Write-capable tools are governed by
+`WriteGuard` (`src/write-guard.ts`): a write tool must declare a required role,
+a call is refused unless the caller's identity holds that role, and every
+decision (allowed or denied) is recorded as an audit row through the injected
+sink. `WRITE_TOOL_NAMES` is the declared list of write-capable tools — empty
+today; `test/write-guard.test.ts` fails if a write-like tool is exposed without
+being listed and guard-wired.
